@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Чаты — MeetUp Finder{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="container">
+        <div style="max-width: 600px; margin: 0 auto;">
+            <div class="section-header">
+                <h1 class="section-title">Чаты</h1>
+                <p class="section-subtitle">Ваши переписки</p>
+            </div>
+
+            {% if chats %}
+                <div class="card">
+                    <div class="chat-list">
+                        {% for chat in chats %}
+                            <a href="{{ url_for('chat.room', id=chat.id) }}" class="chat-item">
+                                <div class="chat-item-avatar">
+                                    {{ chat.name[0]|upper if chat.name else '💬' }}
+                                </div>
+                                <div class="chat-item-info">
+                                    <div class="chat-item-name">{{ chat.name or 'Чат' }}</div>
+                                    <div class="chat-item-preview">
+                                        {% if chat.messages %}
+                                            {{ chat.messages[-1].content[:50] }}...
+                                        {% else %}
+                                            Нет сообщений
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">💬</div>
+                    <h3 class="empty-state-title">Нет чатов</h3>
+                    <p class="empty-state-text">
+                        Присоединитесь к событиям, чтобы начать общаться
+                    </p>
+                    <a href="{{ url_for('events.list') }}" class="btn btn-primary">
+                        Найти события
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

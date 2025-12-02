@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+        <h1 class="hero-title">Найди компанию<br>для любого события</h1>
+        <p class="hero-subtitle">
+            Путешествия, концерты, спорт, настолки — находи единомышленников
+            и создавай незабываемые моменты вместе
+        </p>
+        <div class="hero-actions">
+            <a href="{{ url_for('events.list') }}" class="btn btn-primary btn-lg">
+                🔍 Найти событие
+            </a>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('events.create') }}" class="btn btn-secondary btn-lg">
+                    ✨ Создать своё
+                </a>
+            {% else %}
+                <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg">
+                    🚀 Присоединиться
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="categories">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Выбери интересы</h2>
+            <p class="section-subtitle">Что тебе ближе?</p>
+        </div>
+
+        <div class="categories-grid">
+            {% for category in categories %}
+                <a href="{{ url_for('events.list', category=category.id) }}"
+                   class="category-pill"
+                   style="--cat-color: {{ category.color }}">
+                    <span class="category-icon">{{ category.icon }}</span>
+                    <span>{{ category.name }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Events Section -->
+<section class="page">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Ближайшие события</h2>
+            <p class="section-subtitle">Присоединяйся к сообществу</p>
+        </div>
+
+        {% if events %}
+            <div class="events-grid">
+                {% for event in events %}
+                    <article class="card event-card">
+                        <div class="card-image placeholder">
+                            {{ event.category.icon if event.category else '📅' }}
+                        </div>
+
+                        {% if event.category %}
+                            <span class="category-badge">
+                                {{ event.category.icon }} {{ event.category.name }}
+                            </span>
+                        {% endif %}
+
+                        <div class="event-date">
+                            <span class="event-date-day">{{ event.date_start.strftime('%d') }}</span>
+                            <span class="event-date-month">{{ event.date_start.strftime('%b') }}</span>
+                        </div>
+
+                        <div class="card-body">
+                            <h3 class="card-title">{{ event.title }}</h3>
+                            <p class="card-text">
+                                {{ event.description[:100] }}{% if event.description|length > 100 %}...{% endif %}
+                            </p>
+
+                            <div class="card-meta">
+                                <span class="card-meta-item">
+                                    📍 {{ event.location_name or 'Не указано' }}
+                                </span>
+                                <span class="card-meta-item">
+                                    👥 {{ event.participants_count }}/{{ event.max_participants }}
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 16px;">
+                                <a href="{{ url_for('events.detail', id=event.id) }}"
+                                   class="btn btn-primary btn-sm" style="width: 100%;">
+                                    Подробнее
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <div style="text-align: center; margin-top: 40px;">
+                <a href="{{ url_for('events.list') }}" class="btn btn-secondary">
+                    Смотреть все события →
+                </a>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📅</div>
+                <h3 class="empty-state-title">Пока нет событий</h3>
+                <p class="empty-state-text">Станьте первым — создайте событие!</p>
+                <a href="{{ url_for('events.create') }}" class="btn btn-primary">
+                    Создать событие
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Map Section -->
+<section class="page" style="padding-top: 0;">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">События на карте</h2>
+            <p class="section-subtitle">Найди что-то рядом с тобой</p>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Инициализация карты
+        initMap('map');
+
+        // Загружаем события
+        fetch('/events/api/list')
+            .then(res => res.json())
+            .then(events => {
+                addEventMarkers(events);
+            });
+    });
+</script>
+{% endblock %}

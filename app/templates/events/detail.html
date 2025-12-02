@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} — MeetUp Finder{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="container">
+        <div style="max-width: 800px; margin: 0 auto;">
+
+            <!-- Event Header -->
+            <div class="card" style="overflow: hidden;">
+                <div class="card-image placeholder" style="height: 300px; font-size: 80px;">
+                    {{ event.category.icon if event.category else '📅' }}
+                </div>
+
+                <div class="card-body" style="padding: 32px;">
+                    {% if event.category %}
+                        <span class="category-badge" style="margin-bottom: 16px; display: inline-flex;">
+                            {{ event.category.icon }} {{ event.category.name }}
+                        </span>
+                    {% endif %}
+
+                    <h1 style="font-size: 32px; font-weight: 700; margin-bottom: 16px;">
+                        {{ event.title }}
+                    </h1>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 24px; color: var(--text-secondary);">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            📅 {{ event.date_start.strftime('%d %B %Y, %H:%M') }}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            📍 {{ event.location_name or event.address or 'Место не указано' }}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            👥 {{ event.participants_count }}/{{ event.max_participants }} участников
+                        </div>
+                    </div>
+
+                    <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 32px;">
+                        {{ event.description or 'Описание отсутствует' }}
+                    </p>
+
+                    <!-- Actions -->
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        {% if current_user.is_authenticated %}
+                            {% if event.creator_id == current_user.id %}
+                                <span class="btn btn-secondary" style="pointer-events: none;">
+                                    ✨ Вы организатор
+                                </span>
+                            {% elif is_participant %}
+                                <form action="{{ url_for('events.leave', id=event.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-danger">
+                                        Покинуть
+                                    </button>
+                                </form>
+                                {% if event.chat %}
+                                    <a href="{{ url_for('chat.room', id=event.chat.id) }}" class="btn btn-primary">
+                                        💬 Открыть чат
+                                    </a>
+                                {% endif %}
+                            {% elif participation %}
+                                <span class="btn btn-secondary" style="pointer-events: none;">
+                                    ⏳ Заявка на рассмотрении
+                                </span>
+                            {% else %}
+                                <form action="{{ url_for('events.join', id=event.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-primary">
+                                        🎉 Присоединиться
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% else %}
+                            <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
+                                Войдите, чтобы присоединиться
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map -->
+            {% if event.latitude and event.longitude %}
+                <div class="card" style="margin-top: 24px;">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 16px;">📍 Место проведения</h3>
+                        <div class="map-container" style="height: 300px;">
+                            <div id="event-map"></div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Participants -->
+            <div class="card" style="margin-top: 24px;">
+                <div class="card-body">
+                    <h3 style="margin-bottom: 20px;">👥 Участники ({{ participants|length }})</h3>
+
+                    {% if participants %}
+                        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+                            {% for p in participants %}
+                                <a href="{{ url_for('users.view_profile', id=p.user.id) }}"
+                                   class="match-card" style="flex: 1; min-width: 200px; max-width: 300px;">
+                                    <div class="match-avatar">
+                                        {{ p.user.username[0]|upper }}
+                                    </div>
+                                    <div class="match-info">
+                                        <div class="match-name">{{ p.user.full_name or p.user.username }}</div>
+                                        <div style="color: var(--text-muted); font-size: 14px;">
+                                            @{{ p.user.username }}
+                                        </div>
+                                    </div>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p style="color: var(--text-muted);">Пока никого нет. Будь первым!</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Organizer -->
+            <div class="card" style="margin-top: 24px;">
+                <div class="card-body">
+                    <h3 style="margin-bottom: 20px;">✨ Организатор</h3>
+                    <a href="{{ url_for('users.view_profile', id=event.creator.id) }}" class="match-card">
+                        <div class="match-avatar">
+                            {{ event.creator.username[0]|upper }}
+                        </div>
+                        <div class="match-info">
+                            <div class="match-name">{{ event.creator.full_name or event.creator.username }}</div>
+                            <div style="color: var(--text-muted); font-size: 14px;">
+                                @{{ event.creator.username }}
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if event.latitude and event.longitude %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const map = initMap('event-map', {
+            center: [{{ event.latitude }}, {{ event.longitude }}],
+            zoom: 15
+        });
+
+        L.marker([{{ event.latitude }}, {{ event.longitude }}]).addTo(map)
+            .bindPopup('{{ event.location_name or event.title }}')
+            .openPopup();
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Мэтчи — MeetUp Finder{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="container">
+        <div style="max-width: 700px; margin: 0 auto;">
+            <div class="section-header">
+                <h1 class="section-title">Ваши мэтчи</h1>
+                <p class="section-subtitle">Люди с похожими интересами</p>
+            </div>
+
+            {% if matches %}
+                <div style="display: flex; flex-direction: column; gap: 16px;">
+                    {% for match in matches %}
+                        <a href="{{ url_for('users.view_profile', id=match.user.id) }}" class="match-card">
+                            <div class="match-avatar">
+                                {{ match.user.username[0]|upper }}
+                            </div>
+
+                            <div class="match-info">
+                                <div class="match-name">
+                                    {{ match.user.full_name or match.user.username }}
+                                    {% if match.user.is_online %}
+                                        <span style="color: #22c55e;">●</span>
+                                    {% endif %}
+                                </div>
+                                <div style="color: var(--text-muted); font-size: 14px;">
+                                    {% if match.user.city %}{{ match.user.city }} • {% endif %}
+                                    @{{ match.user.username }}
+                                </div>
+
+                                <div class="match-interests">
+                                    {% for interest in match.common_interests[:4] %}
+                                        <span class="match-interest">
+                                            {{ interest.icon }} {{ interest.name }}
+                                        </span>
+                                    {% endfor %}
+                                    {% if match.common_interests|length > 4 %}
+                                        <span class="match-interest">
+                                            +{{ match.common_interests|length - 4 }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="match-score">
+                                <div class="score-circle" style="--score: {{ match.score }};">
+                                    <span class="score-value">{{ match.score }}%</span>
+                                </div>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">💫</div>
+                    <h3 class="empty-state-title">Пока нет мэтчей</h3>
+                    <p class="empty-state-text">
+                        Добавьте интересы в профиле, чтобы находить единомышленников
+                    </p>
+                    <a href="{{ url_for('users.edit_profile') }}" class="btn btn-primary">
+                        Настроить интересы
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

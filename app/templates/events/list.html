@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}События — MeetUp Finder{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="container">
+        <div class="section-header">
+            <h1 class="section-title">События</h1>
+            <p class="section-subtitle">Найди что-то для себя</p>
+        </div>
+
+        <!-- Filters -->
+        <div style="margin-bottom: 32px;">
+            <div class="categories-grid" style="justify-content: flex-start;">
+                <a href="{{ url_for('events.list') }}"
+                   class="category-pill {{ 'active' if not selected_category }}">
+                    Все
+                </a>
+                {% for category in categories %}
+                    <a href="{{ url_for('events.list', category=category.id) }}"
+                       class="category-pill {{ 'active' if selected_category == category.id|string }}">
+                        {{ category.icon }} {{ category.name }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Events Grid -->
+        {% if events %}
+            <div class="events-grid">
+                {% for event in events %}
+                    <article class="card event-card">
+                        <div class="card-image placeholder">
+                            {{ event.category.icon if event.category else '📅' }}
+                        </div>
+
+                        {% if event.category %}
+                            <span class="category-badge">
+                                {{ event.category.icon }} {{ event.category.name }}
+                            </span>
+                        {% endif %}
+
+                        <div class="event-date">
+                            <span class="event-date-day">{{ event.date_start.strftime('%d') }}</span>
+                            <span class="event-date-month">{{ event.date_start.strftime('%b') }}</span>
+                        </div>
+
+                        <div class="card-body">
+                            <h3 class="card-title">{{ event.title }}</h3>
+                            <p class="card-text">
+                                {{ event.description[:100] }}{% if event.description and event.description|length > 100 %}...{% endif %}
+                            </p>
+
+                            <div class="card-meta">
+                                <span class="card-meta-item">
+                                    📍 {{ event.location_name or 'Не указано' }}
+                                </span>
+                                <span class="card-meta-item">
+                                    👥 {{ event.participants_count }}/{{ event.max_participants }}
+                                </span>
+                            </div>
+
+                            <div style="margin-top: 16px;">
+                                <a href="{{ url_for('events.detail', id=event.id) }}"
+                                   class="btn btn-primary btn-sm" style="width: 100%;">
+                                    Подробнее
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">🔍</div>
+                <h3 class="empty-state-title">Ничего не найдено</h3>
+                <p class="empty-state-text">Попробуйте другую категорию или создайте своё событие</p>
+                <a href="{{ url_for('events.create') }}" class="btn btn-primary">
+                    Создать событие
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

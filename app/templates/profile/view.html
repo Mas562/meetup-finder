@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.full_name or user.username }} — MeetUp Finder{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="container">
+        <div style="max-width: 800px; margin: 0 auto;">
+
+            <!-- Profile Header -->
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    {{ user.username[0]|upper }}
+                </div>
+
+                <div class="profile-info">
+                    <h1 class="profile-name">{{ user.full_name or user.username }}</h1>
+                    <p class="profile-username">@{{ user.username }}</p>
+
+                    {% if user.bio %}
+                        <p class="profile-bio">{{ user.bio }}</p>
+                    {% endif %}
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; color: var(--text-secondary);">
+                        {% if user.city %}
+                            <span>📍 {{ user.city }}</span>
+                        {% endif %}
+                        {% if user.age %}
+                            <span>🎂 {{ user.age }} лет</span>
+                        {% endif %}
+                        <span>⭐ {{ "%.1f"|format(user.rating) }}</span>
+                    </div>
+
+                    <div class="profile-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">{{ user.events_count }}</div>
+                            <div class="stat-label">событий</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">{{ user.interests|length }}</div>
+                            <div class="stat-label">интересов</div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if current_user.is_authenticated and current_user.id == user.id %}
+                    <div>
+                        <a href="{{ url_for('users.edit_profile') }}" class="btn btn-secondary">
+                            ✏️ Редактировать
+                        </a>
+                        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline" style="margin-top: 8px;">
+                            Выйти
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Interests -->
+            {% if user.interests %}
+                <div class="card" style="margin-top: 24px;">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 16px;">Интересы</h3>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            {% for interest in user.interests %}
+                                <span class="category-pill">
+                                    {{ interest.icon }} {{ interest.name }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- User's Events -->
+            <div class="card" style="margin-top: 24px;">
+                <div class="card-body">
+                    <h3 style="margin-bottom: 20px;">Созданные события</h3>
+
+                    {% set user_events = user.events_created.all() %}
+                    {% if user_events %}
+                        <div style="display: flex; flex-direction: column; gap: 16px;">
+                            {% for event in user_events[:5] %}
+                                <a href="{{ url_for('events.detail', id=event.id) }}" class="match-card">
+                                    <div class="match-avatar" style="background: {{ event.category.color if event.category else 'var(--gradient-primary)' }};">
+                                        {{ event.category.icon if event.category else '📅' }}
+                                    </div>
+                                    <div class="match-info">
+                                        <div class="match-name">{{ event.title }}</div>
+                                        <div style="color: var(--text-muted); font-size: 14px;">
+                                            {{ event.date_start.strftime('%d %b %Y') }} • {{ event.participants_count }} участников
+                                        </div>
+                                    </div>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p style="color: var(--text-muted);">Пока нет событий</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Редактировать профиль — MeetUp Finder{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="container">
+        <div style="max-width: 600px; margin: 0 auto;">
+            <div class="section-header">
+                <h1 class="section-title">Редактировать профиль</h1>
+            </div>
+
+            <div class="card">
+                <div class="card-body" style="padding: 32px;">
+                    <form method="POST">
+                        <div class="form-group">
+                            <label class="form-label" for="full_name">Полное имя</label>
+                            <input type="text"
+                                   id="full_name"
+                                   name="full_name"
+                                   class="form-input"
+                                   value="{{ user.full_name or '' }}"
+                                   placeholder="Иван Иванов">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="bio">О себе</label>
+                            <textarea id="bio"
+                                      name="bio"
+                                      class="form-input"
+                                      placeholder="Расскажите о себе...">{{ user.bio or '' }}</textarea>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label" for="city">Город</label>
+                                <input type="text"
+                                       id="city"
+                                       name="city"
+                                       class="form-input"
+                                       value="{{ user.city or '' }}"
+                                       placeholder="Москва">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="age">Возраст</label>
+                                <input type="number"
+                                       id="age"
+                                       name="age"
+                                       class="form-input"
+                                       value="{{ user.age or '' }}"
+                                       min="16"
+                                       max="100">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Интересы</label>
+                            <div class="interests-grid">
+                                {% for category in categories %}
+                                    <label class="interest-tag {{ 'selected' if category in user.interests }}">
+                                        <input type="checkbox"
+                                               name="interests"
+                                               value="{{ category.id }}"
+                                               {{ 'checked' if category in user.interests }}>
+                                        <span>{{ category.icon }}</span>
+                                        <span>{{ category.name }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 12px;">
+                            <button type="submit" class="btn btn-primary" style="flex: 1;">
+                                💾 Сохранить
+                            </button>
+                            <a href="{{ url_for('users.profile') }}" class="btn btn-secondary">
+                                Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

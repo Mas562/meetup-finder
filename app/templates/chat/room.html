@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{{ chat.name }} — MeetUp Finder{% endblock %}
+
+{% block content %}
+<div class="page" style="padding: 20px 0;">
+    <div class="container">
+        <div class="chat-main" style="height: calc(100vh - 160px);">
+
+            <!-- Chat Header -->
+            <div class="chat-header">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <a href="{{ url_for('chat.list') }}" class="btn btn-icon btn-secondary">
+                        ←
+                    </a>
+                    <div class="chat-item-avatar">
+                        {{ chat.name[0]|upper if chat.name else '💬' }}
+                    </div>
+                    <div>
+                        <div style="font-weight: 600;">{{ chat.name or 'Чат' }}</div>
+                        <div style="font-size: 13px; color: var(--text-muted);">
+                            {{ chat.participants|length }} участников
+                        </div>
+                    </div>
+                </div>
+
+                {% if chat.event %}
+                    <a href="{{ url_for('events.detail', id=chat.event.id) }}" class="btn btn-secondary btn-sm">
+                        К событию →
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Messages -->
+            <div class="chat-messages" id="chat-messages">
+                {% for message in messages %}
+                    <div class="message {{ 'message-outgoing' if message.sender_id == current_user.id else 'message-incoming' }}">
+                        {% if message.sender_id != current_user.id %}
+                            <span class="message-sender">{{ message.sender.username }}</span>
+                        {% endif %}
+                        <div class="message-text">{{ message.content }}</div>
+                        <span class="message-time">
+                            {{ message.created_at.strftime('%H:%M') }}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Input -->
+            <form class="chat-input-container" id="chat-form">
+                <input type="text"
+                       id="chat-input"
+                       class="chat-input"
+                       placeholder="Написать сообщение..."
+                       autocomplete="off">
+                <button type="submit" class="btn btn-primary btn-icon">
+                    →
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        initChat({{ current_user.id }}, '{{ chat.id }}');
+    });
+</script>
+{% endblock %}
